@@ -10,7 +10,7 @@ CFLAGS = -O2 -fopenmp -Wall
 # Maths library (for sqrt); must come after the source file on the command line.
 LDLIBS = -lm
 
-# Every .c file in src/ (none in Session 0), and the matching program name: src/foo.c -> bin/foo.
+# Every .c file in src/ (e.g. src/sieve_seq.c), and the matching program name: src/foo.c -> bin/foo.
 SRC  = $(wildcard src/*.c)
 BINS = $(patsubst src/%.c,bin/%,$(SRC))
 

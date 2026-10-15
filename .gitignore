@@ -1,0 +1,7 @@
+# Build output (recreated by `make`)
+bin/
+*.o
+
+# Private notes (kept locally, not pushed)
+CLAUDE.md
+docs/viva/

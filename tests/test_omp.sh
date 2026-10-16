@@ -1,6 +1,6 @@
 #!/bin/sh
 
-PROG=./bin/sieve_omp
+PROG=${PROG:-./bin/sieve_omp}
 SEQ=./bin/sieve_seq
 MAX=$(nproc)
 fail=0

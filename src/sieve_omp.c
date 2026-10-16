@@ -38,6 +38,20 @@ int main(int argc, char *argv[])
         fprintf(stderr, "error: segment_bytes must be a positive whole number\n");
         return 1;
     }
+    if (getenv("OMP_SCHEDULE") == NULL)
+        omp_set_schedule(omp_sched_dynamic, 16);
+    omp_sched_t kind;
+    int chunk;
+    omp_get_schedule(&kind, &chunk);
+    const char *kind_names[] = {"?", "static", "dynamic", "guided", "auto"};
+    int kind_id = kind & ~omp_sched_monotonic;
+    const char *kind_name = kind_id >= 1 && kind_id <= 4 ? kind_names[kind_id] : "?";
+
+    double *thread_time = calloc(threads, sizeof(double));
+    if (thread_time == NULL) {
+        fprintf(stderr, "error: out of memory\n");
+        return 1;
+    }
 
     double t0 = wall_time();
 
@@ -74,7 +88,10 @@ int main(int argc, char *argv[])
             oom = 1;
         }
 
-        #pragma omp for schedule(static) reduction(+:count)
+        int tid = omp_get_thread_num();
+        double ts = wall_time();
+
+        #pragma omp for schedule(runtime) reduction(+:count) nowait
         for (uint64_t k = 0; k < nseg; k++) {
             if (block == NULL)
                 continue;
@@ -99,6 +116,7 @@ int main(int argc, char *argv[])
                 count += block[i];
         }
 
+        thread_time[tid] = wall_time() - ts;
         free(block);
     }
 
@@ -114,7 +132,18 @@ int main(int argc, char *argv[])
     printf("N:      %" PRIu64 "\n", n);
     printf("threads: %" PRIu64 "\n", threads);
     printf("segment_bytes: %" PRIu64 "\n", seg);
+    printf("schedule: %s,%d\n", kind_name, chunk);
     printf("primes: %" PRIu64 "\n", count);
     printf("time_s: %.6f\n", elapsed);
+    double tmin = thread_time[0], tmax = thread_time[0];
+    for (uint64_t t = 0; t < threads; t++) {
+        printf("thread_time_s: %" PRIu64 " %.6f\n", t, thread_time[t]);
+        if (thread_time[t] < tmin)
+            tmin = thread_time[t];
+        if (thread_time[t] > tmax)
+            tmax = thread_time[t];
+    }
+    printf("thread_gap_s: %.6f\n", tmax - tmin);
+    free(thread_time);
     return 0;
 }

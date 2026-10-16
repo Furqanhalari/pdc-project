@@ -47,4 +47,28 @@ else
     fail=1
 fi
 
+for sc in static static,1 dynamic,1 dynamic,4 dynamic,64 guided guided,16; do
+    for n in 0:0 1:0 2:1 100:25 1000:168 10000000:664579; do
+        N=${n%%:*}
+        PI=${n##*:}
+        for s in 7 ""; do
+            got=$(OMP_SCHEDULE=$sc $PROG "$N" 4 $s | awk '/^primes:/ {print $2}')
+            if [ "$got" = "$PI" ]; then
+                echo "PASS  OMP_SCHEDULE=$sc  N=$N  seg=${s:-default}  primes=$got"
+            else
+                echo "FAIL  OMP_SCHEDULE=$sc  N=$N  seg=${s:-default}  expected=$PI  got=$got"
+                fail=1
+            fi
+        done
+    done
+done
+
+got=$(OMP_SCHEDULE=dynamic,16 $PROG 1000 2 | awk '/^schedule:/ {print $2}')
+if [ "$got" = "dynamic,16" ]; then
+    echo "PASS  OMP_SCHEDULE=dynamic,16 is used"
+else
+    echo "FAIL  OMP_SCHEDULE=dynamic,16  got=$got"
+    fail=1
+fi
+
 exit $fail

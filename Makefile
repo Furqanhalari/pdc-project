@@ -1,6 +1,5 @@
 CC     = gcc
 CFLAGS = -O2 -fopenmp -Wall
-LDLIBS = -lm
 
 SRC  = $(wildcard src/*.c)
 BINS = $(patsubst src/%.c,bin/%,$(SRC))
@@ -11,7 +10,7 @@ all: $(BINS)
 	@echo "Build complete: $(if $(BINS),$(BINS),nothing to build yet)"
 
 bin/%: src/%.c src/timer.h | bin
-	$(CC) $(CFLAGS) $< -o $@ $(LDLIBS)
+	$(CC) $(CFLAGS) $< -o $@
 
 bin:
 	mkdir -p bin
